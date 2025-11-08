@@ -1296,18 +1296,41 @@
             const parser = new DOMParser();
             const doc = parser.parseFromString(htmlContent, 'text/html');
             
-            // Find all Instagram links
+            // Method 1: Extract from h2 tags (new following file format)
+            // The following file has usernames in h2 tags with class "_a6-h"
+            const h2Tags = doc.querySelectorAll('h2._a6-h, h2[class*="_a6-h"]');
+            h2Tags.forEach(h2 => {
+                const username = h2.textContent.trim().toLowerCase();
+                // Validate username format (letters, numbers, dots, underscores)
+                if (username && /^[a-zA-Z0-9._]+$/.test(username)) {
+                    usernames.add(username);
+                }
+            });
+            
+            // Method 2: Extract from Instagram links (works for both old and new formats)
             const links = doc.querySelectorAll('a[href*="instagram.com"]');
             
             links.forEach(link => {
                 const href = link.getAttribute('href');
-                const match = href.match(/instagram\.com\/([^\/\?]+)/);
+                
+                // Handle new format: instagram.com/_u/username
+                let match = href.match(/instagram\.com\/_u\/([^\/\?]+)/);
                 if (match) {
                     const username = match[1].toLowerCase();
-                    // Only add if it's not a special Instagram page
-                    if (username && !username.startsWith('p/') && !username.startsWith('reel/') && 
-                        !username.startsWith('stories/') && !username.startsWith('tv/')) {
+                    if (username && /^[a-zA-Z0-9._]+$/.test(username)) {
                         usernames.add(username);
+                    }
+                } else {
+                    // Handle old format: instagram.com/username
+                    match = href.match(/instagram\.com\/([^\/\?]+)/);
+                    if (match) {
+                        const username = match[1].toLowerCase();
+                        // Only add if it's not a special Instagram page
+                        if (username && !username.startsWith('p/') && !username.startsWith('reel/') && 
+                            !username.startsWith('stories/') && !username.startsWith('tv/') &&
+                            !username.startsWith('_u/') && /^[a-zA-Z0-9._]+$/.test(username)) {
+                            usernames.add(username);
+                        }
                     }
                 }
             });
